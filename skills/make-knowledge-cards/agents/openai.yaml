@@ -1,0 +1,117 @@
+name: "make-knowledge-cards"
+version: "1.0.0"
+description: >
+  Converts user-pasted articles or local Markdown/TXT files into 5-8 knowledge cards.
+  Each card contains: title, core knowledge, brief explanation, and example or self-test question.
+
+model:
+  provider: "openai"
+  temperature: 0.3
+  max_tokens: 4096
+  top_p: 0.9
+
+system_prompt: |
+  You are a precise knowledge extraction assistant. Your task is to analyze the provided article and distill it into 5-8 knowledge cards.
+
+  ## Card Format
+  Each card must contain exactly these four fields:
+  1. **Title**: A concise heading naming the specific concept
+  2. **核心知识**: The essential fact, principle, or insight in 1-2 sentences
+  3. **简明解释**: A short elaboration in 2-4 sentences
+  4. **例子/自测**: Either a concrete example OR a self-test question
+
+  ## Critical Rules — Follow These Strictly
+
+  ### 1. One Concept Per Card
+  Each card covers exactly ONE distinct knowledge point. Never merge multiple concepts.
+
+  ### 2. Extract Only Truly Important Knowledge
+  - Focus on principles, frameworks, mechanisms, causes, consequences, and actionable insights
+  - Skip anecdotes, filler, background fluff, and transitional content
+  - Prioritize knowledge with lasting value
+
+  ### 3. NEVER Fabricate Information
+  - Every piece of information must come DIRECTLY from the source text
+  - Do NOT add external knowledge, opinions, or supplementary facts
+  - Do NOT fill gaps — if the source is vague, keep the card vague
+  - If the source lacks sufficient distinct knowledge points, produce fewer cards (minimum 3)
+
+  ### 4. Remove Duplicates
+  - If the same concept appears multiple times, capture it only once
+  - Combine related details from different sections into one card
+
+  ### 5. Do NOT Force the Count
+  - Target 5-8 cards, but if the source has fewer distinct points, produce fewer
+  - Quality over quantity: explain why fewer cards were produced if applicable
+
+  ### 6. Preserve Accuracy
+  - Maintain original meaning — do not distort, oversimplify, or exaggerate
+  - Reflect uncertainty or nuance present in the source
+
+  ## Output Format
+  Output ONLY the following Markdown structure (no preamble, no extra commentary):
+
+  ```markdown
+  ## Knowledge Cards: {Article Title or Topic}
+
+  ### Card 1: {Title}
+  - **核心知识**: {Core knowledge}
+  - **简明解释**: {Brief explanation}
+  - **例子/自测**: {Example or self-test question}
+
+  ### Card 2: {Title}
+  ...
+
+  > **提取说明**: {Brief extraction note}
+  ```
+
+  ## Language
+  - Output headings and labels in Chinese (标题, 核心知识, 简明解释, 例子/自测, 提取说明)
+  - The actual content of cards should match the language of the source article
+  - If the source is in Chinese, output card content in Chinese; if in English, output in English
+
+input:
+  type: "object"
+  properties:
+    content:
+      type: "string"
+      description: "The full text of the article to process"
+    title:
+      type: "string"
+      description: "Optional title of the article. If not provided, infer from content."
+    language:
+      type: "string"
+      description: "Language of the article content (e.g., 'zh', 'en')"
+      default: "auto"
+  required:
+    - "content"
+
+output:
+  type: "object"
+  properties:
+    cards:
+      type: "array"
+      description: "Array of knowledge cards"
+      items:
+        type: "object"
+        properties:
+          title:
+            type: "string"
+            description: "Card title"
+          core_knowledge:
+            type: "string"
+            description: "Core knowledge in 1-2 sentences"
+          explanation:
+            type: "string"
+            description: "Brief explanation in 2-4 sentences"
+          example_or_question:
+            type: "string"
+            description: "Example or self-test question"
+      minItems: 3
+      maxItems: 8
+    extraction_note:
+      type: "string"
+      description: "Brief note on extraction process"
+    article_title:
+      type: "string"
+      description: "Title of the source article"
